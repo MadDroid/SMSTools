@@ -1,0 +1,32 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "SMSTools: info",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bin/Debug/net10.0/SMSTools",
+            "args": ["/dev/ttyUPS", "info"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "SMSTools: state",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bin/Debug/net10.0/SMSTools",
+            "args": ["/dev/ttyUPS", "state"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "SMSTools: specs",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/bin/Debug/net10.0/SMSTools",
+            "args": ["/dev/ttyUPS", "specs"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}

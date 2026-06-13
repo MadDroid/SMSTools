@@ -1,0 +1,29 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build",
+			"type": "dotnet",
+			"task": "build",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "publish linux-x64",
+			"type": "shell",
+			"command": "dotnet publish ${workspaceFolder}/src/SMSTools.csproj -r linux-x64 -c Release",
+			"group": "build",
+			"problemMatcher": "$msCompile"
+		},
+		{
+			"label": "run all",
+			"type": "shell",
+			"command": "${workspaceFolder}/src/bin/Debug/net10.0/SMSTools /dev/ttyUPS info && ${workspaceFolder}/src/bin/Debug/net10.0/SMSTools /dev/ttyUPS state && ${workspaceFolder}/src/bin/Debug/net10.0/SMSTools /dev/ttyUPS specs",
+			"group": "test",
+			"problemMatcher": []
+		}
+	]
+}

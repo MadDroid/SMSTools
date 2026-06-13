@@ -1,0 +1,852 @@
+zabbix_export:
+  version: '7.2'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: 80b702dfedd94d35911e1540d0457641
+      template: 'UPS SMS by Zabbix agent'
+      name: 'UPS SMS by Zabbix agent'
+      vendor:
+        name: Mad
+        version: 7.2-2
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: 1f896e2043eb4f0ab26945e62e32bba6
+          name: 'Get info'
+          key: 'ups.get[info]'
+          delay: 15m
+          history: 1h
+          value_type: TEXT
+          timeout: 5s
+          tags:
+            - tag: component
+              value: raw
+        - uuid: dbdf2c6e7dc6432788f3b7763bbaffb3
+          name: 'Get specs'
+          key: 'ups.get[specs]'
+          delay: 6h
+          history: 1h
+          value_type: TEXT
+          timeout: 5s
+          tags:
+            - tag: component
+              value: raw
+        - uuid: ea8ca267e6214fd782b70a71350a94e3
+          name: 'Get state'
+          key: 'ups.get[state]'
+          delay: 30s
+          history: 1h
+          value_type: TEXT
+          timeout: 5s
+          tags:
+            - tag: component
+              value: raw
+        - uuid: 1fa4ba9ebb6e48b3b4ae8ac2b28ab2d2
+          name: Model
+          type: DEPENDENT
+          key: ups.info.model
+          value_type: TEXT
+          inventory_link: MODEL
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.model
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          master_item:
+            key: 'ups.get[info]'
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: c4123e8a2b8c4a7ba9824edb8b592af6
+          name: 'Software version'
+          type: DEPENDENT
+          key: ups.info.version
+          value_type: TEXT
+          inventory_link: SOFTWARE
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.version
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1h
+          master_item:
+            key: 'ups.get[info]'
+          tags:
+            - tag: component
+              value: application
+        - uuid: 0b902a3f4e3644c08c9327fa984e4bb9
+          name: 'Battery voltage'
+          type: DEPENDENT
+          key: ups.specs.batteryVoltage
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.batteryVoltage
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          master_item:
+            key: 'ups.get[specs]'
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 29716a728f1043f1ba5b3c605da61b06
+          name: 'Current range'
+          type: DEPENDENT
+          key: ups.specs.currentRange
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.currentRange
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          master_item:
+            key: 'ups.get[specs]'
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: f15cd37413164c6d8829d79d160b085d
+          name: Frequency
+          type: DEPENDENT
+          key: ups.specs.frequency
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.frequency
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          master_item:
+            key: 'ups.get[specs]'
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 960c2e01a6e74d74bfa953570c968531
+          name: 'Voltage range'
+          type: DEPENDENT
+          key: ups.specs.voltageRange
+          value_type: TEXT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.voltageRange
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          master_item:
+            key: 'ups.get[specs]'
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 21d79d1d0a83433da092b5882faa9f5b
+          name: 'Battery charge'
+          type: DEPENDENT
+          key: ups.state.batteryCharge
+          value_type: FLOAT
+          units: '%'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.batteryCharge
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: e303c0ca1e554711b332d5aedef093d4
+              expression: 'last(/UPS SMS by Zabbix agent/ups.state.batteryCharge)<25'
+              name: 'Battery charge below 25%'
+              opdata: 'Current charge: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: capacity
+            - uuid: 10d605ccb46c448fa8312034002c9ad5
+              expression: 'last(/UPS SMS by Zabbix agent/ups.state.batteryCharge)<50'
+              name: 'Battery charge below 50%'
+              opdata: 'Current charge: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Battery charge below 25%'
+                  expression: 'last(/UPS SMS by Zabbix agent/ups.state.batteryCharge)<25'
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: cfa7934cd5374a7ab1a18df06e44d193
+          name: 'Input frequency'
+          type: DEPENDENT
+          key: ups.state.inputFrequency
+          value_type: FLOAT
+          units: Hz
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.inputFrequency
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: b0bcd25a2ed841f48f84dc41a09df4e2
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)>61'
+              name: 'Input frequency above 61Hz for the last 5 minutes'
+              opdata: 'Current frequency: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Input frequency above 62Hz for the last 5 minutes'
+                  expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)>62'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: ff91d5b94e9f4adfa4d861202faf7812
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)>62'
+              name: 'Input frequency above 62Hz for the last 5 minutes'
+              opdata: 'Current frequency: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 5b8368ecd2364fb0a3d57dfebead484e
+              expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)<58'
+              name: 'Input frequency below 58Hz for the last 5 minutes'
+              opdata: 'Current frequency: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: cb7a2c62048844f195454bc22738245f
+              expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)<59'
+              name: 'Input frequency below 59Hz for the last 5 minutes'
+              opdata: 'Current frequency: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Input frequency below 58Hz for the last 5 minutes'
+                  expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputFrequency,5m)<58'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 7d39ae6224ba4cdd963c36ecbc16da08
+          name: 'Input voltage'
+          type: DEPENDENT
+          key: ups.state.inputVoltage
+          value_type: FLOAT
+          units: v
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.inputVoltage
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 642d9aed59ee4404a93beb394cccbc5b
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)>240'
+              name: 'Input voltage above 240v for the last 5 minutes'
+              opdata: 'Current voltage: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Input voltage above 260v for the last 5 minutes'
+                  expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)>260'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 48a22c780c8346d0b226994ee54b3898
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)>260'
+              name: 'Input voltage above 260v for the last 5 minutes'
+              opdata: 'Current voltage: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 763e841712b74e189dfb3b4ab9065d64
+              expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)<180'
+              name: 'Input voltage below 180v for the last 5 minutes'
+              opdata: 'Current voltage: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: ff0f8e5493cd4931b18e301bdd8f684c
+              expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)<200'
+              name: 'Input voltage below 200v for the last 5 minutes'
+              opdata: 'Current voltage: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Input voltage below 180v for the last 5 minutes'
+                  expression: 'max(/UPS SMS by Zabbix agent/ups.state.inputVoltage,5m)<180'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: c7583d3c540b45aa849cdafb0f369571
+          name: 'Last input voltage'
+          type: DEPENDENT
+          key: ups.state.lastInputVoltage
+          value_type: FLOAT
+          units: v
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.lastInputVoltage
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+        - uuid: da21583c9759422c9a03a0975c63912f
+          name: Load
+          type: DEPENDENT
+          key: ups.state.load
+          value_type: FLOAT
+          units: v
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.load
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 78670a6fbca44e90807b55e59bfbfa79
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.load,5m)>70'
+              name: 'UPS load above 70% for the last 5 minutes'
+              opdata: 'Current load: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'UPS load above 90% for the last 5 minutes'
+                  expression: 'min(/UPS SMS by Zabbix agent/ups.state.load,5m)>90'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: f5ccb1f0f8ba469f81a475c2011021dd
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.load,5m)>90'
+              name: 'UPS load above 90% for the last 5 minutes'
+              opdata: 'Current load: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: d738b8b3bb074186948a8c3ea4f545c5
+          name: 'Output voltage'
+          type: DEPENDENT
+          key: ups.state.outputVoltage
+          value_type: FLOAT
+          units: v
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.outputVoltage
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+        - uuid: c2261f2cf8d548a5a32d7f1eceb97fde
+          name: 'Battery low'
+          type: DEPENDENT
+          key: ups.state.status.batteryLow
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.batteryLow
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 0da7821479e24a8791dae86ef9098cc5
+              expression: 'last(/UPS SMS by Zabbix agent/ups.state.status.batteryLow)=1'
+              name: 'Low battery'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 2d09d38f681146d8894b42b2def75976
+          name: 'Beep ON'
+          type: DEPENDENT
+          key: ups.state.status.beepOn
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.beepOn
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: application
+        - uuid: 4a32e937850b4692b3c95bedeca5381b
+          name: Boost
+          type: DEPENDENT
+          key: ups.state.status.boost
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.boost
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+        - uuid: 26c1c1dcf5fe4a08b19309da70563c2c
+          name: Bypass
+          type: DEPENDENT
+          key: ups.state.status.bypass
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.bypass
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+        - uuid: 04ef9beef07545789650bf6c5dd7281e
+          name: 'On battery'
+          type: DEPENDENT
+          key: ups.state.status.onBattery
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.onBattery
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: application
+          triggers:
+            - uuid: 18497432b48d48bba31a861a8152752a
+              expression: 'last(/UPS SMS by Zabbix agent/ups.state.status.onBattery)=1'
+              name: 'UPS on battery'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 76c42b09b6b1497ea89ece07e3e4fa55
+          name: 'Shutdown active'
+          type: DEPENDENT
+          key: ups.state.status.shutdown
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.shutdownActive
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: power
+        - uuid: 5c31f984ef6f44b0bac69368390f943d
+          name: 'Test active'
+          type: DEPENDENT
+          key: ups.state.status.testActive
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.testActive
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: application
+          triggers:
+            - uuid: 7aa43481acf94a569e8ea2dcc6327212
+              expression: 'last(/UPS SMS by Zabbix agent/ups.state.status.testActive)=1'
+              name: 'Battery test active'
+              priority: INFO
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 7a9518253daf4fdcab85569e9979d792
+          name: 'UPS OK'
+          type: DEPENDENT
+          key: ups.state.status.upsOk
+          valuemap:
+            name: Boolean
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status.upsOk
+            - type: BOOL_TO_DECIMAL
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: power
+        - uuid: 8f9949a5465846cf81a498ca8fafcbe6
+          name: Temperature
+          type: DEPENDENT
+          key: ups.state.temperature
+          value_type: FLOAT
+          units: °C
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.temperature
+          master_item:
+            key: 'ups.get[state]'
+          tags:
+            - tag: component
+              value: temperature
+          triggers:
+            - uuid: f553b8c358ea4b3d94f18128e1219861
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.temperature,5m)>47'
+              name: 'Temperature above 47°C for the last 5 minutes'
+              opdata: 'Current temperature: {ITEM.LASTVALUE1}'
+              priority: AVERAGE
+              dependencies:
+                - name: 'Temperature above 52°C for the last 5 minutes'
+                  expression: 'min(/UPS SMS by Zabbix agent/ups.state.temperature,5m)>52'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: aacee15d7bf742d99a9d26c77d672715
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.temperature,5m)>52'
+              name: 'Temperature above 52°C for the last 5 minutes'
+              opdata: 'Current temperature: {ITEM.LASTVALUE1}'
+              priority: AVERAGE
+              dependencies:
+                - name: 'Temperature above 60°C for the last 5 minutes'
+                  expression: 'min(/UPS SMS by Zabbix agent/ups.state.temperature,5m)>60'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 0b4e023d5e604775834815ab268faf79
+              expression: 'min(/UPS SMS by Zabbix agent/ups.state.temperature,5m)>60'
+              name: 'Temperature above 60°C for the last 5 minutes'
+              opdata: 'Current temperature: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+      tags:
+        - tag: class
+          value: power
+        - tag: target
+          value: sms
+        - tag: target
+          value: ups
+      dashboards:
+        - uuid: ebb9f69e77144e858fa8a3f7379e93a7
+          name: Overview
+          pages:
+            - name: Overview
+              widgets:
+                - type: problems
+                  width: '36'
+                  height: '4'
+                  fields:
+                    - type: STRING
+                      name: reference
+                      value: RAECK
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: show
+                      value: '2'
+                    - type: INTEGER
+                      name: show_opdata
+                      value: '1'
+                    - type: INTEGER
+                      name: show_symptoms
+                      value: '1'
+                - type: gauge
+                  name: 'Battery Charge'
+                  'y': '4'
+                  width: '36'
+                  height: '4'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'UPS SMS by Zabbix agent'
+                        key: ups.state.batteryCharge
+                    - type: STRING
+                      name: max
+                      value: '100'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: show.1
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '25'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '50'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '75'
+                    - type: STRING
+                      name: thresholds.3.color
+                      value: 2ED3B7
+                    - type: STRING
+                      name: thresholds.3.threshold
+                      value: '100'
+                - type: svggraph
+                  name: Temperature
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: ds.0.aggregate_function
+                      value: '3'
+                    - type: STRING
+                      name: ds.0.aggregate_interval
+                      value: 1m
+                    - type: STRING
+                      name: ds.0.color
+                      value: 0080FF
+                    - type: STRING
+                      name: ds.0.data_set_label
+                      value: Temperature
+                    - type: INTEGER
+                      name: ds.0.fill
+                      value: '0'
+                    - type: STRING
+                      name: ds.0.items.0
+                      value: Temperature
+                    - type: INTEGER
+                      name: ds.0.width
+                      value: '2'
+                    - type: INTEGER
+                      name: legend_statistic
+                      value: '1'
+                    - type: STRING
+                      name: reference
+                      value: TZOIQ
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: righty
+                      value: '0'
+                    - type: INTEGER
+                      name: show_problems
+                      value: '1'
+                    - type: INTEGER
+                      name: simple_triggers
+                      value: '1'
+                - type: honeycomb
+                  name: 'UPS State'
+                  x: '36'
+                  width: '36'
+                  height: '4'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: 'Battery low'
+                    - type: STRING
+                      name: items.1
+                      value: 'Beep ON'
+                    - type: STRING
+                      name: items.2
+                      value: Boost
+                    - type: STRING
+                      name: items.3
+                      value: Bypass
+                    - type: STRING
+                      name: items.4
+                      value: 'On battery'
+                    - type: STRING
+                      name: items.5
+                      value: 'Shutdown active'
+                    - type: STRING
+                      name: items.6
+                      value: 'Test active'
+                    - type: STRING
+                      name: items.7
+                      value: 'UPS OK'
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: DRGHC
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 0080FF
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '1'
+                - type: svggraph
+                  name: Voltage
+                  x: '36'
+                  'y': '4'
+                  width: '36'
+                  height: '4'
+                  fields:
+                    - type: INTEGER
+                      name: ds.0.aggregate_function
+                      value: '3'
+                    - type: STRING
+                      name: ds.0.aggregate_interval
+                      value: 1m
+                    - type: STRING
+                      name: ds.0.color
+                      value: FF465C
+                    - type: STRING
+                      name: ds.0.data_set_label
+                      value: 'Input Voltage'
+                    - type: INTEGER
+                      name: ds.0.fill
+                      value: '1'
+                    - type: STRING
+                      name: ds.0.items.0
+                      value: 'Input voltage'
+                    - type: INTEGER
+                      name: ds.0.transparency
+                      value: '0'
+                    - type: INTEGER
+                      name: ds.1.aggregate_function
+                      value: '3'
+                    - type: STRING
+                      name: ds.1.aggregate_interval
+                      value: 1m
+                    - type: STRING
+                      name: ds.1.color
+                      value: FFD54F
+                    - type: STRING
+                      name: ds.1.data_set_label
+                      value: 'Output Voltage'
+                    - type: STRING
+                      name: ds.1.items.0
+                      value: 'Output voltage'
+                    - type: INTEGER
+                      name: legend_lines
+                      value: '2'
+                    - type: INTEGER
+                      name: legend_statistic
+                      value: '1'
+                    - type: STRING
+                      name: reference
+                      value: QELME
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: righty
+                      value: '0'
+                    - type: INTEGER
+                      name: show_problems
+                      value: '1'
+                    - type: INTEGER
+                      name: simple_triggers
+                      value: '1'
+                - type: svggraph
+                  name: 'Input frequency'
+                  x: '36'
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: ds.0.aggregate_function
+                      value: '3'
+                    - type: STRING
+                      name: ds.0.aggregate_interval
+                      value: 1m
+                    - type: STRING
+                      name: ds.0.color
+                      value: 81C784
+                    - type: STRING
+                      name: ds.0.data_set_label
+                      value: 'Input frequency'
+                    - type: INTEGER
+                      name: ds.0.fill
+                      value: '5'
+                    - type: STRING
+                      name: ds.0.items.0
+                      value: Temperature
+                    - type: INTEGER
+                      name: legend_statistic
+                      value: '1'
+                    - type: STRING
+                      name: reference
+                      value: TQDJG
+                    - type: INTEGER
+                      name: rf_rate
+                      value: '30'
+                    - type: INTEGER
+                      name: righty
+                      value: '0'
+                    - type: INTEGER
+                      name: show_problems
+                      value: '1'
+                    - type: INTEGER
+                      name: simple_triggers
+                      value: '1'
+      valuemaps:
+        - uuid: 59b9c8fbdf064e2e8d78d8e8440facab
+          name: Boolean
+          mappings:
+            - value: '0'
+              newvalue: 'false'
+            - value: '1'
+              newvalue: 'true'
