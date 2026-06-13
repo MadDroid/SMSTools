@@ -7,7 +7,7 @@ It outputs clean JSON, making it easy to pipe directly into monitoring tools lik
 ## Repository Contents
 - `src/`: The C# source code for the utility.
 - `monofasico.xml`: The original protocol specifications file extracted from the official **SMS PowerView** desktop application. It serves as the reverse-engineering baseline for commands like `Q`, `I` and `F`.
-- `zabbix_template.yaml`: A pre-configured Zabbix template designed to ingest this tool's JSON output, automatically map the values, and handle metrics spacing.
+- `ups_sms_by_zabbix_agent_template.yaml`: A pre-configured Zabbix template designed to ingest this tool's JSON output, automatically map the values, and handle metrics spacing.
 
 ## Setting Up the Persistent `/dev/ttyUPS` Symlink
 On Linux, serial device path like `/dev/ttyUSB0` or `/dev/ttyACM0` can shift randomly after a reboot or when reconnecting cables. To lock the interface path permanently to `/dev/ttyUPS`, create a custom `udev` hardware rule.
